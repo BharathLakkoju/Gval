@@ -1,0 +1,5 @@
+{"id":"q_minimum_necessary","tenant_id":"public","query":"minimum necessary protected health information disclosure","relevant":["chk_d2def9f6f36f6299"],"gains":{"chk_d2def9f6f36f6299":2}}
+{"id":"q_individual_access","tenant_id":"public","query":"individual right of access to inspect designated record set","relevant":["chk_8f39e0e36241816e"]}
+{"id":"q_tpo","tenant_id":"public","query":"disclose PHI for treatment payment health care operations","relevant":["chk_cebb6a1e6ead0467"]}
+{"id":"q_cc61","tenant_id":"public","query":"logical access security software infrastructure architectures","relevant":["chk_0665626531f34339"]}
+{"id":"q_cc66","tenant_id":"public","query":"protect against threats from sources outside system boundaries","relevant":["chk_18d090239fd09c43"]}

@@ -1,0 +1,5 @@
+k: 5
+min_recall: 0.6
+min_mrr: 0.5
+min_ndcg: 0.5
+mode: hybrid
