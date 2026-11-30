@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: gval
+      POSTGRES_PASSWORD: gval
+      POSTGRES_DB: gval
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gval"]
+      interval: 2s
+      timeout: 5s
+      retries: 20

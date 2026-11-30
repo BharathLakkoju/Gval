@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package gval.v1;
+
+option go_package = "gval/api/gval/v1;gvalv1";
+
+// Engine is the public data-plane contract. Eval is intentionally not here;
+// it is an offline CLI so batch scoring never sits on the request path.
+service Engine {
+  rpc Ingest(IngestRequest) returns (IngestResponse);
+  rpc Search(SearchRequest) returns (SearchResponse);
+  rpc GetChunks(GetChunksRequest) returns (GetChunksResponse);
+}
+
+enum Mode {
+  MODE_UNSPECIFIED = 0;
+  MODE_HYBRID = 1;
+  MODE_DENSE = 2;
+  MODE_LEXICAL = 3;
+}
+
+message Document {
+  string doc_id = 1;
+  string tenant_id = 2;
+  string text = 3;
+  string filename = 4;
+}
+
+message IngestRequest {
+  repeated Document documents = 1;
+}
+
+message IngestResponse {
+  int32 chunks_written = 1;
+}
+
+message SearchRequest {
+  string tenant_id = 1;
+  string query = 2;
+  int32 k = 3;
+  Mode mode = 4;
+}
+
+message Hit {
+  string chunk_id = 1;
+  string doc_id = 2;
+  string text = 3;
+  int32 start_offset = 4;
+  int32 end_offset = 5;
+  repeated string heading_path = 6;
+  double score = 7;
+}
+
+message SearchResponse {
+  repeated Hit hits = 1;
+  int64 took_ms = 2;
+}
+
+message GetChunksRequest {
+  repeated string chunk_ids = 1;
+}
+
+message GetChunksResponse {
+  repeated Hit chunks = 1;
+}

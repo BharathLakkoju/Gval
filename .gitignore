@@ -1,0 +1,6 @@
+/gval
+/report.json
+*.test
+coverage.out
+.DS_Store
+dist/
