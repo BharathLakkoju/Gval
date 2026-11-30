@@ -92,7 +92,11 @@ type ChunkStore interface {
 }
 
 type Embedder interface {
+	// Embed indexes documents. Voyage-style providers may use a document input type.
 	Embed(ctx context.Context, texts []string) ([][]float32, error)
+	// EmbedQuery embeds a search query. Same vector space as Embed; some providers
+	// apply a query prefix or input_type.
+	EmbedQuery(ctx context.Context, text string) ([]float32, error)
 	Dim() int
 	Name() string
 }

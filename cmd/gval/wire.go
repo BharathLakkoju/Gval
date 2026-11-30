@@ -46,21 +46,15 @@ func parseBackend(s string) (backendKind, error) {
 	}
 }
 
-func chooseEmbedder() types.Embedder {
-	if os.Getenv("GVAL_EMBEDDER") == "openai" {
-		if o, ok := embed.FromEnv(); ok {
-			return o
-		}
-		fmt.Fprintln(os.Stderr, "warning: GVAL_EMBEDDER=openai but OPENAI_API_KEY is empty; using hash embedder")
-	}
-	if o, ok := embed.FromEnv(); ok && os.Getenv("GVAL_EMBEDDER") != "hash" {
-		return o
-	}
-	return embed.NewHash(64)
+func chooseEmbedder() (types.Embedder, error) {
+	return embed.FromEnv()
 }
 
 func wire(ctx context.Context, kind backendKind, dsn string) (*engineParts, error) {
-	emb := chooseEmbedder()
+	emb, err := chooseEmbedder()
+	if err != nil {
+		return nil, err
+	}
 	lex := lexical.New()
 	p := &engineParts{lex: lex, embed: emb}
 
