@@ -79,6 +79,8 @@ func TestFromEnvHashAndUnknown(t *testing.T) {
 	t.Setenv("GVAL_EMBEDDER", "hash")
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("VOYAGE_API_KEY", "")
+	t.Setenv("GEMINI_API_KEY", "")
+	t.Setenv("GOOGLE_API_KEY", "")
 	e, err := FromEnv()
 	if err != nil {
 		t.Fatal(err)
@@ -119,5 +121,8 @@ func TestDimForModel(t *testing.T) {
 	}
 	if dimForModel("text-embedding-3-small") != 1536 {
 		t.Fatal("openai small")
+	}
+	if dimForModel("gemini-embedding-001") != 768 {
+		t.Fatal("gemini")
 	}
 }

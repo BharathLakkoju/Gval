@@ -220,6 +220,8 @@ func providerAPIKeyEnv(provider string) []string {
 		return []string{"OPENAI_API_KEY", "GVAL_EMBED_API_KEY"}
 	case "voyage":
 		return []string{"VOYAGE_API_KEY", "GVAL_EMBED_API_KEY"}
+	case "gemini", "google":
+		return []string{"GEMINI_API_KEY", "GOOGLE_API_KEY", "GVAL_EMBED_API_KEY"}
 	default:
 		return []string{"GVAL_EMBED_API_KEY", "OPENAI_API_KEY"}
 	}
@@ -235,6 +237,8 @@ func dimForModel(model string) int {
 		return 512
 	case strings.HasPrefix(model, "voyage-"):
 		return 1024
+	case strings.Contains(model, "gemini-embedding"), strings.Contains(model, "text-embedding-004"), model == "embedding-001":
+		return defaultGeminiDim
 	case model == "nomic-embed-text", strings.Contains(model, "nomic"):
 		return 768
 	case strings.Contains(model, "all-minilm"):

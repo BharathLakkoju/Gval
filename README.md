@@ -16,7 +16,7 @@ api/gval/v1/              gRPC contract
 internal/
   types/                  IDs, Chunk, Query, Hit, interfaces
   chunker/                heading/clause split, stable spans
-  embed/                  hash, OpenAI, Voyage, Ollama, OpenAI-compatible HTTP
+  embed/                  hash, OpenAI, Voyage, Gemini, Ollama, OpenAI-compatible HTTP
   store/{memory,postgres} chunk source of truth
   lexical/                handwritten BM25 inverted index
   dense/{memory,pgvector}
@@ -59,14 +59,19 @@ Dense embeddings are pluggable. BM25 does not use them. `GVAL_EMBEDDER` selects 
 - `hash` (default) — in-process bag-of-words so CI needs no network
 - `openai` — `text-embedding-3-small` at `https://api.openai.com/v1/embeddings` (`OPENAI_API_KEY`)
 - `voyage` — `voyage-3.5` (`VOYAGE_API_KEY`); queries and documents get distinct `input_type`s
+- `gemini` — `gemini-embedding-001` (`GEMINI_API_KEY` or `GOOGLE_API_KEY`); documents use `RETRIEVAL_DOCUMENT`, queries use `RETRIEVAL_QUERY` (768-d by default)
 - `ollama` — local `nomic-embed-text` at `http://127.0.0.1:11434/v1/embeddings` (no key)
 - `compat` — any OpenAI-compatible `/v1/embeddings` server (vLLM, Azure OpenAI, LM Studio, Together, …)
 
-Overrides: `GVAL_EMBED_URL`, `GVAL_EMBED_MODEL`, `GVAL_EMBED_DIM`, `GVAL_EMBED_API_KEY`. If `GVAL_EMBEDDER` is unset, a present `OPENAI_API_KEY` or `VOYAGE_API_KEY` selects that provider.
+Overrides: `GVAL_EMBED_URL`, `GVAL_EMBED_MODEL`, `GVAL_EMBED_DIM`, `GVAL_EMBED_API_KEY`. If `GVAL_EMBEDDER` is unset, a present `OPENAI_API_KEY`, `VOYAGE_API_KEY`, or `GEMINI_API_KEY`/`GOOGLE_API_KEY` selects that provider.
 
 ```bash
 # Voyage
 GVAL_EMBEDDER=voyage VOYAGE_API_KEY=... go run ./cmd/gval eval -backend memory
+
+# Gemini (AI Studio). Use gemini-embedding-2 via GVAL_EMBED_MODEL if you want the newer model.
+GVAL_EMBEDDER=gemini GEMINI_API_KEY=... go run ./cmd/gval eval -backend memory
+GVAL_EMBEDDER=gemini GVAL_EMBED_MODEL=gemini-embedding-2 GEMINI_API_KEY=... go run ./cmd/gval ingest -dir testdata/corpus
 
 # Local Ollama (pull nomic-embed-text first)
 GVAL_EMBEDDER=ollama go run ./cmd/gval serve -backend memory
