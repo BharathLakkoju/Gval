@@ -99,14 +99,11 @@ func (r *Retriever) dense(ctx context.Context, tenant types.TenantID, text strin
 	if r.Dense == nil || r.Embed == nil {
 		return nil, fmt.Errorf("retriever: dense index or embedder is not configured")
 	}
-	vecs, err := r.Embed.Embed(ctx, []string{text})
+	vec, err := r.Embed.EmbedQuery(ctx, text)
 	if err != nil {
 		return nil, err
 	}
-	if len(vecs) != 1 {
-		return nil, fmt.Errorf("retriever: embedder returned %d vectors", len(vecs))
-	}
-	return r.Dense.Search(ctx, tenant, vecs[0], k)
+	return r.Dense.Search(ctx, tenant, vec, k)
 }
 
 func (r *Retriever) lexical(ctx context.Context, tenant types.TenantID, text string, k int) ([]types.Hit, error) {

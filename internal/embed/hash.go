@@ -2,6 +2,7 @@ package embed
 
 import (
 	"context"
+	"fmt"
 	"hash/fnv"
 	"math"
 
@@ -38,6 +39,17 @@ func (h *Hash) Embed(ctx context.Context, texts []string) ([][]float32, error) {
 		out[i] = h.embedOne(text)
 	}
 	return out, nil
+}
+
+func (h *Hash) EmbedQuery(ctx context.Context, text string) ([]float32, error) {
+	vecs, err := h.Embed(ctx, []string{text})
+	if err != nil {
+		return nil, err
+	}
+	if len(vecs) != 1 {
+		return nil, fmt.Errorf("hash embedder: expected 1 vector, got %d", len(vecs))
+	}
+	return vecs[0], nil
 }
 
 func (h *Hash) embedOne(text string) []float32 {

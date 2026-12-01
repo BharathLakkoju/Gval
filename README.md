@@ -16,7 +16,7 @@ api/gval/v1/              gRPC contract
 internal/
   types/                  IDs, Chunk, Query, Hit, interfaces
   chunker/                heading/clause split, stable spans
-  embed/                  hash (CI) and OpenAI-compatible HTTP
+  embed/                  hash, OpenAI, Voyage, Gemini, Ollama, OpenAI-compatible HTTP
   store/{memory,postgres} chunk source of truth
   lexical/                handwritten BM25 inverted index
   dense/{memory,pgvector}
@@ -54,7 +54,37 @@ DATABASE_URL=postgres://gval:gval@127.0.0.1:5432/gval?sslmode=disable \
   go run ./cmd/gval serve -backend postgres
 ```
 
-Set `OPENAI_API_KEY` (and optionally `GVAL_EMBEDDER=openai`) to swap the hash embedder for `text-embedding-3-small`. The hash embedder is the default so CI and `go test` never need a network.
+Dense embeddings are pluggable. BM25 does not use them. `GVAL_EMBEDDER` selects the provider:
+
+- `hash` (default) — in-process bag-of-words so CI needs no network
+- `openai` — `text-embedding-3-small` at `https://api.openai.com/v1/embeddings` (`OPENAI_API_KEY`)
+- `voyage` — `voyage-3.5` (`VOYAGE_API_KEY`); queries and documents get distinct `input_type`s
+- `gemini` — `gemini-embedding-001` (`GEMINI_API_KEY` or `GOOGLE_API_KEY`); documents use `RETRIEVAL_DOCUMENT`, queries use `RETRIEVAL_QUERY` (768-d by default)
+- `ollama` — local `nomic-embed-text` at `http://127.0.0.1:11434/v1/embeddings` (no key)
+- `compat` — any OpenAI-compatible `/v1/embeddings` server (vLLM, Azure OpenAI, LM Studio, Together, …)
+
+Overrides: `GVAL_EMBED_URL`, `GVAL_EMBED_MODEL`, `GVAL_EMBED_DIM`, `GVAL_EMBED_API_KEY`. If `GVAL_EMBEDDER` is unset, a present `OPENAI_API_KEY`, `VOYAGE_API_KEY`, or `GEMINI_API_KEY`/`GOOGLE_API_KEY` selects that provider.
+
+```bash
+# Voyage
+GVAL_EMBEDDER=voyage VOYAGE_API_KEY=... go run ./cmd/gval eval -backend memory
+
+# Gemini (AI Studio). Use gemini-embedding-2 via GVAL_EMBED_MODEL if you want the newer model.
+GVAL_EMBEDDER=gemini GEMINI_API_KEY=... go run ./cmd/gval eval -backend memory
+GVAL_EMBEDDER=gemini GVAL_EMBED_MODEL=gemini-embedding-2 GEMINI_API_KEY=... go run ./cmd/gval ingest -dir testdata/corpus
+
+# Local Ollama (pull nomic-embed-text first)
+GVAL_EMBEDDER=ollama go run ./cmd/gval serve -backend memory
+
+# vLLM / Azure / anything OpenAI-compatible
+GVAL_EMBEDDER=compat \
+  GVAL_EMBED_URL=http://127.0.0.1:8000/v1/embeddings \
+  GVAL_EMBED_MODEL=bge-m3 \
+  GVAL_EMBED_DIM=1024 \
+  go run ./cmd/gval ingest -dir testdata/corpus
+```
+
+Changing dimension after Postgres migrate requires a fresh `chunks` table. Re-ingest after switching providers; mixed vector spaces are not comparable.
 
 ## Fixture eval (hash embedder, memory backend)
 
