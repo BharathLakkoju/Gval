@@ -29,6 +29,7 @@ spec:
             - ingest
             - -addr
             - gval:9090
+            - -insecure
             - -dir
             - /testdata/corpus
             - -tenant

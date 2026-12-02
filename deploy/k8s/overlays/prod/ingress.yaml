@@ -6,10 +6,15 @@ metadata:
     app.kubernetes.io/name: gval
   annotations:
     nginx.ingress.kubernetes.io/backend-protocol: GRPC
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
   ingressClassName: nginx
+  tls:
+    - hosts:
+        - gval.prod.internal
+      secretName: gval-tls
   rules:
-    - host: gval.example.internal
+    - host: gval.prod.internal
       http:
         paths:
           - path: /

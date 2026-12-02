@@ -24,8 +24,9 @@ internal/
   ingest/                 bounded worker pool
   eval/                   gold JSONL, metrics, gates
   server/                 gRPC adapters
-deploy/k8s/               ClusterIP Service, NetworkPolicy, local and prod overlays
-examples/client/          dials gval.gval.svc.cluster.local:9090
+  client/                 Dial TLS or plain h2c
+deploy/k8s/               ClusterIP backend, prod Ingress at gval.prod.internal
+examples/client/          GVAL_ADDR required, TLS unless GVAL_INSECURE=1
 testdata/                 public/synthetic policies, no client data
 ```
 
@@ -113,7 +114,17 @@ service Engine {
 
 ## Run Gval on Kubernetes
 
-Other services call `Ingest`, `Search`, and `GetChunks` at `gval.gval.svc.cluster.local:9090`. The Service is ClusterIP. A NetworkPolicy allows TCP 9090 from any pod in the cluster. Keep `replicas: 1`. BM25 lives in the serve process. Ingest through that process with `gval ingest -addr gval.gval.svc.cluster.local:9090`.
+Callers set `GVAL_ADDR`. The binary does not default a hostname. TLS is the default. Set `GVAL_INSECURE=1` only for plaintext ClusterIP.
+
+Keep `replicas: 1`. BM25 lives in the serve process. Ingest through that process.
+
+| Caller | `GVAL_ADDR` | TLS |
+| --- | --- | --- |
+| Pod in the same cluster | `gval.gval.svc.cluster.local:9090` | `GVAL_INSECURE=1` |
+| Any other project | `gval.prod.internal:443` | TLS |
+| Laptop against Kind | `127.0.0.1:9090` after port-forward | `GVAL_INSECURE=1` |
+
+Same-cluster pods may dial ClusterIP. Every other service dials the Ingress hostname. Edit `gval.prod.internal` in [deploy/k8s/overlays/prod/ingress.yaml](deploy/k8s/overlays/prod/ingress.yaml) to your internal DNS name.
 
 ### Kind or minikube
 
@@ -129,7 +140,7 @@ To call Gval from your laptop, port-forward the Service.
 
 ```bash
 kubectl -n gval port-forward svc/gval 9090:9090
-GVAL_ADDR=127.0.0.1:9090 go run ./examples/client
+GVAL_ADDR=127.0.0.1:9090 GVAL_INSECURE=1 go run ./examples/client
 ```
 
 ### Cloud cluster (GKE, EKS, AKS)
@@ -137,23 +148,31 @@ GVAL_ADDR=127.0.0.1:9090 go run ./examples/client
 1. Push the image to your registry and set `images` in [deploy/k8s/overlays/prod/kustomization.yaml](deploy/k8s/overlays/prod/kustomization.yaml).
 2. Point `DATABASE_URL` in [deploy/k8s/overlays/prod/secret.yaml](deploy/k8s/overlays/prod/secret.yaml) at RDS, Cloud SQL, or Aurora with the `vector` extension.
 3. Set `GVAL_EMBEDDER` and the matching API key in the ConfigMap and Secret.
-4. Apply.
+4. Set the Ingress host in [deploy/k8s/overlays/prod/ingress.yaml](deploy/k8s/overlays/prod/ingress.yaml).
+5. Put a certificate in Secret `gval-tls` in namespace `gval`.
+6. Point the Ingress controller at an internal load balancer. Do not give it a public IP.
+7. Apply.
 
 ```bash
+kubectl -n gval create secret tls gval-tls --cert=tls.crt --key=tls.key
 kubectl apply -k deploy/k8s/overlays/prod
 ```
 
-From another Deployment in the same cluster:
+From a pod in the same cluster:
 
-```go
-conn, err := grpc.Dial("gval.gval.svc.cluster.local:9090",
-    grpc.WithTransportCredentials(insecure.NewCredentials()))
-cli := gvalv1.NewEngineClient(conn)
+```bash
+GVAL_ADDR=gval.gval.svc.cluster.local:9090 GVAL_INSECURE=1 go run ./examples/client
+gval ingest -addr gval.gval.svc.cluster.local:9090 -insecure -dir /docs
 ```
 
-[examples/client/main.go](examples/client/main.go) is a full sample. Set `GVAL_ADDR` when the name differs.
+From any other project that can route to the internal hostname:
 
-To expose gRPC outside the cluster, add [deploy/k8s/overlays/prod/ingress.yaml](deploy/k8s/overlays/prod/ingress.yaml) to that overlay's `resources` and set the host. Leave it off when only in-cluster services should call Gval.
+```bash
+GVAL_ADDR=gval.prod.internal:443 go run ./examples/client
+gval ingest -addr gval.prod.internal:443 -dir /docs
+```
+
+[examples/client/main.go](examples/client/main.go) exits 2 when `GVAL_ADDR` is unset. A NetworkPolicy allows TCP 9090 from any pod in the cluster, including the Ingress controller.
 
 ## What this is not
 
