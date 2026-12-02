@@ -14,6 +14,7 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
 	gvalv1 "gval/api/gval/v1"
@@ -64,6 +65,7 @@ func runServe(args []string) error {
 		Retriever: parts.retriever,
 		Store:     parts.store,
 	})
+	hs := attachHealth(grpcSrv)
 	reflection.Register(grpcSrv)
 
 	errCh := make(chan error, 1)
@@ -76,6 +78,7 @@ func runServe(args []string) error {
 	select {
 	case <-ctx.Done():
 		fmt.Println("shutting down")
+		hs.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
 		done := make(chan struct{})
 		go func() {
 			grpcSrv.GracefulStop()
