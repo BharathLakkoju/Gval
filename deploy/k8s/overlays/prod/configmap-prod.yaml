@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gval
+data:
+  GVAL_EMBEDDER: gemini
+  GVAL_EMBED_MODEL: gemini-embedding-001
+  GVAL_EMBED_DIM: "768"

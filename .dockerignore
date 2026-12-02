@@ -1,0 +1,6 @@
+.git
+.github
+report.json
+*.test
+deploy/k8s/**/secret.env
+/gval

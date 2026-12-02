@@ -1,7 +1,7 @@
 GO ?= go
 export PATH := $(HOME)/go/bin:$(PATH)
 
-.PHONY: test race eval proto tidy serve bench
+.PHONY: test race eval proto tidy serve bench image kustomize
 
 test:
 	$(GO) test ./...
@@ -25,3 +25,9 @@ serve:
 
 bench:
 	$(GO) run ./cmd/gval bench -backend memory
+
+image:
+	docker build -t gval:local .
+
+kustomize:
+	sh deploy/k8s/check.sh
