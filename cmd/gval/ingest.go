@@ -8,10 +8,8 @@ import (
 	"os/signal"
 	"time"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-
 	gvalv1 "gval/api/gval/v1"
+	"gval/internal/client"
 	"gval/internal/ingest"
 	"gval/internal/types"
 )
@@ -23,8 +21,12 @@ func runIngest(args []string) error {
 	backend := fs.String("backend", "memory", "memory|postgres")
 	dsn := fs.String("dsn", "", "postgres DSN (default DATABASE_URL)")
 	addr := fs.String("addr", "", "Engine gRPC address. When set, ingest goes through Engine.Ingest")
+	plain := fs.Bool("insecure", client.InsecureFromEnv(), "plain h2c, no TLS")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *addr == "" {
+		*addr = os.Getenv("GVAL_ADDR")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -34,7 +36,7 @@ func runIngest(args []string) error {
 	}
 	start := time.Now()
 	if *addr != "" {
-		n, err := ingestViaEngine(ctx, *addr, docs)
+		n, err := ingestViaEngine(ctx, *addr, *plain, docs)
 		if err != nil {
 			return err
 		}
@@ -60,11 +62,8 @@ func runIngest(args []string) error {
 	return nil
 }
 
-func ingestViaEngine(ctx context.Context, addr string, docs []types.Document) (int32, error) {
-	conn, err := grpc.DialContext(ctx, addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithBlock(),
-	)
+func ingestViaEngine(ctx context.Context, addr string, plain bool, docs []types.Document) (int32, error) {
+	conn, err := client.Dial(ctx, addr, plain)
 	if err != nil {
 		return 0, err
 	}

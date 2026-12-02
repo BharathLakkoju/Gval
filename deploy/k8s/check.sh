@@ -17,6 +17,13 @@ need() {
 	fi
 }
 
+forbid() {
+	if printf '%s\n' "$1" | grep -q "$2"; then
+		echo "unexpected $2 in $3" >&2
+		exit 1
+	fi
+}
+
 for overlay in local prod; do
 	path="deploy/k8s/overlays/$overlay"
 	out=$(build "$path")
@@ -26,5 +33,13 @@ for overlay in local prod; do
 	need "$out" "port: 9090" "$path"
 	need "$out" "namespace: gval" "$path"
 	need "$out" "kind: NetworkPolicy" "$path"
+	if [ "$overlay" = prod ]; then
+		need "$out" "kind: Ingress" "$path"
+		need "$out" "secretName: gval-tls" "$path"
+		need "$out" "gval.prod.internal" "$path"
+		need "$out" "nginx.ingress.kubernetes.io/backend-protocol: GRPC" "$path"
+	else
+		forbid "$out" "kind: Ingress" "$path"
+	fi
 	echo "ok $path"
 done

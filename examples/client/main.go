@@ -6,23 +6,19 @@ import (
 	"os"
 	"time"
 
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-
 	gvalv1 "gval/api/gval/v1"
+	"gval/internal/client"
 )
 
 func main() {
 	addr := os.Getenv("GVAL_ADDR")
 	if addr == "" {
-		addr = "gval.gval.svc.cluster.local:9090"
+		fmt.Fprintln(os.Stderr, "GVAL_ADDR is required")
+		os.Exit(2)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	conn, err := grpc.DialContext(ctx, addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithBlock(),
-	)
+	conn, err := client.Dial(ctx, addr, client.InsecureFromEnv())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

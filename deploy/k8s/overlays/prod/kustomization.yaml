@@ -4,6 +4,7 @@ namespace: gval
 resources:
   - ../../base
   - secret.yaml
+  - ingress.yaml
 patches:
   - path: configmap-prod.yaml
 images:
