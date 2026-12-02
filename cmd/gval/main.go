@@ -42,6 +42,7 @@ func usage() {
 
 Usage:
   gval ingest [flags]   chunk, embed, and index a directory
+  gval ingest -addr host:port   ingest through a running Engine
   gval eval   [flags]   ingest (optional) and score a gold JSONL file
   gval serve  [flags]   start the gRPC engine
   gval bench  [flags]   report p50/p99 latency for a query set

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gval
+  labels:
+    app.kubernetes.io/name: gval
+data:
+  GVAL_EMBEDDER: hash

@@ -91,8 +91,6 @@ func wire(ctx context.Context, kind backendKind, dsn string) (*engineParts, erro
 	return p, nil
 }
 
-// rebuildLexical projects ChunkStore text into the in-memory BM25 index.
-// Dense vectors for postgres already live on the row; lexical postings do not.
 func rebuildLexical(ctx context.Context, p *engineParts) error {
 	chunks, err := p.store.All(ctx)
 	if err != nil {

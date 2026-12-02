@@ -24,6 +24,8 @@ internal/
   ingest/                 bounded worker pool
   eval/                   gold JSONL, metrics, gates
   server/                 gRPC adapters
+deploy/k8s/               ClusterIP Service, NetworkPolicy, local and prod overlays
+examples/client/          dials gval.gval.svc.cluster.local:9090
 testdata/                 public/synthetic policies, no client data
 ```
 
@@ -109,6 +111,50 @@ service Engine {
 
 `SearchRequest.mode` is `HYBRID` (default), `DENSE`, or `LEXICAL`. Hits include chunk id, source offsets, and heading path so a caller can do exact-evidence matching.
 
+## Run Gval on Kubernetes
+
+Other services call `Ingest`, `Search`, and `GetChunks` at `gval.gval.svc.cluster.local:9090`. The Service is ClusterIP. A NetworkPolicy allows TCP 9090 from any pod in the cluster. Keep `replicas: 1`. BM25 lives in the serve process. Ingest through that process with `gval ingest -addr gval.gval.svc.cluster.local:9090`.
+
+### Kind or minikube
+
+```bash
+docker build -t gval:local .
+kind load docker-image gval:local
+kubectl apply -k deploy/k8s/overlays/local
+kubectl -n gval rollout status deploy/gval
+kubectl -n gval wait --for=condition=complete job/gval-ingest --timeout=180s
+```
+
+To call Gval from your laptop, port-forward the Service.
+
+```bash
+kubectl -n gval port-forward svc/gval 9090:9090
+GVAL_ADDR=127.0.0.1:9090 go run ./examples/client
+```
+
+### Cloud cluster (GKE, EKS, AKS)
+
+1. Push the image to your registry and set `images` in [deploy/k8s/overlays/prod/kustomization.yaml](deploy/k8s/overlays/prod/kustomization.yaml).
+2. Point `DATABASE_URL` in [deploy/k8s/overlays/prod/secret.yaml](deploy/k8s/overlays/prod/secret.yaml) at RDS, Cloud SQL, or Aurora with the `vector` extension.
+3. Set `GVAL_EMBEDDER` and the matching API key in the ConfigMap and Secret.
+4. Apply.
+
+```bash
+kubectl apply -k deploy/k8s/overlays/prod
+```
+
+From another Deployment in the same cluster:
+
+```go
+conn, err := grpc.Dial("gval.gval.svc.cluster.local:9090",
+    grpc.WithTransportCredentials(insecure.NewCredentials()))
+cli := gvalv1.NewEngineClient(conn)
+```
+
+[examples/client/main.go](examples/client/main.go) is a full sample. Set `GVAL_ADDR` when the name differs.
+
+To expose gRPC outside the cluster, add [deploy/k8s/overlays/prod/ingress.yaml](deploy/k8s/overlays/prod/ingress.yaml) to that overlay's `resources` and set the host. Leave it off when only in-cluster services should call Gval.
+
 ## What this is not
 
-No custom HNSW, no embedding-model training, no frontend, no Kubernetes, no LLM gateway, no eval-over-gRPC.
+No custom HNSW, no embedding-model training, no frontend, no service mesh, no Kubernetes operator, no LLM gateway, no eval-over-gRPC.

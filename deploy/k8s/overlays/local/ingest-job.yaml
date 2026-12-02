@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gval-ingest
+  labels:
+    app.kubernetes.io/name: gval
+    app.kubernetes.io/component: ingest
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-gval
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z gval 9090; do sleep 2; done"]
+      containers:
+        - name: ingest
+          image: gval:local
+          args:
+            - ingest
+            - -addr
+            - gval:9090
+            - -dir
+            - /testdata/corpus
+            - -tenant
+            - public
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi

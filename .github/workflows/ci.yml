@@ -13,6 +13,14 @@ jobs:
         with:
           go-version: "1.22"
       - name: Test
-        run: go test -race ./...
+        run: |
+          go test -race ./...
+          go build -o /tmp/gval ./cmd/gval
+          go build -o /tmp/gval-client ./examples/client
       - name: Eval gates
         run: go run ./cmd/gval eval -backend memory -corpus testdata/corpus -gold testdata/eval/gold.jsonl -gates eval/gates.yaml -out report.json
+      - name: Kustomize
+        run: |
+          curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.4.3/kustomize_v5.4.3_linux_amd64.tar.gz" | tar -xz
+          export PATH="$PWD:$PATH"
+          sh deploy/k8s/check.sh
